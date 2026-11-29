@@ -18,13 +18,15 @@ const usage = `colmena: deterministic orchestration for go-to-market agents
 Usage:
   colmena migrate               create the database if needed and apply migrations
   colmena discover <segment>    enqueue discovery jobs (segments: schools, language, restaurants, bars)
+  colmena enrich places         enqueue Google Places lookups for target schools
   colmena work                  run queued jobs until the queue is empty
   colmena report sizing         accounts by segment, size band and contact coverage
   colmena audit verify          check the audit log hash chain
   colmena version               print the version
 
 Settings come from the environment or private/.env:
-  COLMENA_DB_SERVER (default localhost), COLMENA_DB_NAME (default Colmena), DENUE_TOKEN
+  COLMENA_DB_SERVER (default localhost), COLMENA_DB_NAME (default Colmena), DENUE_TOKEN,
+  GOOGLE_PLACES_KEY, COLMENA_PLACES_MONTHLY_CAP (default 900)
 `
 
 func main() {
@@ -50,6 +52,8 @@ func run(ctx context.Context, args []string) int {
 		err = cmdMigrate(ctx)
 	case "discover":
 		err = cmdDiscover(ctx, args[1:])
+	case "enrich":
+		err = cmdEnrich(ctx, args[1:])
 	case "work":
 		err = cmdWork(ctx)
 	case "report":

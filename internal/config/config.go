@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -15,6 +16,9 @@ type Config struct {
 	DBServer   string // SQL Server host, e.g. "localhost"
 	DBName     string // database name, default "Colmena"
 	DenueToken string // INEGI DENUE API token
+
+	GooglePlacesKey  string // Places API (New) key, restricted to that API
+	PlacesMonthlyCap int    // maximum Places calls per calendar month
 }
 
 // Load reads the dotenv file at path (if present) and the process environment.
@@ -33,10 +37,20 @@ func Load(path string) (Config, error) {
 		return def
 	}
 	return Config{
-		DBServer:   get("COLMENA_DB_SERVER", "localhost"),
-		DBName:     get("COLMENA_DB_NAME", "Colmena"),
-		DenueToken: get("DENUE_TOKEN", ""),
+		DBServer:         get("COLMENA_DB_SERVER", "localhost"),
+		DBName:           get("COLMENA_DB_NAME", "Colmena"),
+		DenueToken:       get("DENUE_TOKEN", ""),
+		GooglePlacesKey:  get("GOOGLE_PLACES_KEY", ""),
+		PlacesMonthlyCap: atoi(get("COLMENA_PLACES_MONTHLY_CAP", "900"), 900),
 	}, nil
+}
+
+func atoi(s string, def int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
 }
 
 func readDotenv(path string) (map[string]string, error) {
