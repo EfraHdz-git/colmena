@@ -14,8 +14,11 @@ import (
 
 // cmdEnrich enqueues enrichment jobs for school accounts in an enrollment range.
 func cmdEnrich(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] != "places" {
-		return errors.New("usage: colmena enrich places [--min-students N] [--max-students N] [--limit N]")
+	if len(args) == 0 || (args[0] != "places" && args[0] != "website") {
+		return errors.New("usage: colmena enrich places|website [--min-students N] [--max-students N] [--limit N]")
+	}
+	if args[0] == "website" {
+		return enqueueWebsite(ctx, args[1:])
 	}
 	fs := flag.NewFlagSet("enrich places", flag.ContinueOnError)
 	minS := fs.Int("min-students", 150, "smallest enrollment to enrich")

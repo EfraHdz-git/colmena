@@ -19,14 +19,17 @@ Usage:
   colmena migrate               create the database if needed and apply migrations
   colmena discover <segment>    enqueue discovery jobs (segments: schools, language, restaurants, bars)
   colmena enrich places         enqueue Google Places lookups for target schools
-  colmena work                  run queued jobs until the queue is empty
+  colmena enrich website        enqueue website crawl + extraction for target schools
+  colmena work [--workers N]    run queued jobs until the queue is empty
   colmena report sizing         accounts by segment, size band and contact coverage
   colmena audit verify          check the audit log hash chain
   colmena version               print the version
 
 Settings come from the environment or private/.env:
   COLMENA_DB_SERVER (default localhost), COLMENA_DB_NAME (default Colmena), DENUE_TOKEN,
-  GOOGLE_PLACES_KEY, COLMENA_PLACES_MONTHLY_CAP (default 900)
+  GOOGLE_PLACES_KEY, COLMENA_PLACES_MONTHLY_CAP (default 900),
+  AWS_REGION (default us-east-1), COLMENA_MODEL (default Claude Haiku 4.5 on Bedrock),
+  COLMENA_MODEL_MONTHLY_CAP (default 2000 calls)
 `
 
 func main() {
@@ -55,7 +58,7 @@ func run(ctx context.Context, args []string) int {
 	case "enrich":
 		err = cmdEnrich(ctx, args[1:])
 	case "work":
-		err = cmdWork(ctx)
+		err = cmdWork(ctx, args[1:])
 	case "report":
 		err = cmdReport(ctx, args[1:])
 	case "audit":

@@ -48,14 +48,19 @@ func (g Governor) Allow(ctx context.Context, provider string) error {
 	return nil
 }
 
-// Record writes one call to the ledger.
+// Record writes one call to the ledger at the SKU's configured price.
 func (g Governor) Record(ctx context.Context, provider, sku, accountID string, ok bool) error {
+	return g.RecordCost(ctx, provider, sku, accountID, ok, g.Prices[sku])
+}
+
+// RecordCost writes one call with a measured cost (for token-priced calls).
+func (g Governor) RecordCost(ctx context.Context, provider, sku, accountID string, ok bool, usd float64) error {
 	var acct any
 	if accountID != "" {
 		acct = accountID
 	}
 	_, err := g.DB.ExecContext(ctx, `
 INSERT INTO api_usage (provider, sku, account_id, ok, cost_usd) VALUES (@p1, @p2, @p3, @p4, @p5)`,
-		provider, sku, acct, ok, g.Prices[sku])
+		provider, sku, acct, ok, usd)
 	return err
 }

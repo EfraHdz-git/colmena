@@ -19,6 +19,10 @@ type Config struct {
 
 	GooglePlacesKey  string // Places API (New) key, restricted to that API
 	PlacesMonthlyCap int    // maximum Places calls per calendar month
+
+	AWSRegion       string // Bedrock region
+	Model           string // Bedrock model or inference profile id ("" = default)
+	ModelMonthlyCap int    // maximum model calls per calendar month
 }
 
 // Load reads the dotenv file at path (if present) and the process environment.
@@ -42,6 +46,9 @@ func Load(path string) (Config, error) {
 		DenueToken:       get("DENUE_TOKEN", ""),
 		GooglePlacesKey:  get("GOOGLE_PLACES_KEY", ""),
 		PlacesMonthlyCap: atoi(get("COLMENA_PLACES_MONTHLY_CAP", "900"), 900),
+		AWSRegion:        get("AWS_REGION", "us-east-1"),
+		Model:            get("COLMENA_MODEL", ""),
+		ModelMonthlyCap:  atoi(get("COLMENA_MODEL_MONTHLY_CAP", "2000"), 2000),
 	}, nil
 }
 
