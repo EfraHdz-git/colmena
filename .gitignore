@@ -1,0 +1,21 @@
+# Build output
+/colmena
+/colmena.exe
+/dist/
+*.test
+*.out
+coverage.*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local data and secrets
+.env
+*.db
+*.db-journal
+*.csv
+
+# Business-specific plans, prospect data, credentials: never committed
+/private/

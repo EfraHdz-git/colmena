@@ -1,0 +1,130 @@
+# Outreach policy: evaluated before every outbound action.
+# Rules run in order; the most severe outcome wins (deny > defer > require_approval > allow).
+# Critical rules cannot be disabled by configuration.
+# Format is a draft for phase 3; field names may change before the engine ships.
+
+version: 1
+default: require_approval
+
+timezone: America/Mexico_City
+
+rules:
+  - id: suppression.address
+    tier: critical
+    when: recipient.suppressed
+    outcome: deny
+    reason: RECIPIENT_SUPPRESSED
+
+  - id: suppression.domain_optout
+    tier: critical
+    when: recipient.domain_opted_out
+    outcome: deny
+    reason: DOMAIN_OPTED_OUT
+
+  - id: source.published_only
+    tier: critical
+    when: not recipient.address_published_by_business
+    outcome: deny
+    reason: ADDRESS_NOT_PUBLISHED
+
+  - id: channel.verified
+    tier: critical
+    when: not recipient.verified_within_days(14)
+    outcome: defer
+    reason: VERIFY_BEFORE_SEND
+
+  - id: claims.citations_valid
+    tier: critical
+    when: draft.has_unknown_or_unavailable_claims
+    outcome: deny
+    reason: CLAIM_NOT_IN_REGISTRY
+
+  - id: score.threshold
+    tier: standard
+    when: account.track == "core" and account.score < 70
+    outcome: deny
+    reason: BELOW_SCORE_THRESHOLD
+
+  - id: touches.cap
+    tier: critical
+    when: account.touches >= 3
+    outcome: deny
+    reason: TOUCH_CAP_REACHED
+
+  - id: touches.spacing
+    tier: standard
+    when: account.days_since_last_touch < 5
+    outcome: defer
+    until: account.last_touch_at + 5d
+    reason: TOO_SOON
+
+  - id: touches.stop_on_reply
+    tier: critical
+    when: account.has_reply
+    outcome: deny
+    reason: CONVERSATION_IN_PROGRESS
+
+  - id: touches.one_contact_per_account
+    tier: standard
+    when: account.other_contact_in_sequence
+    outcome: deny
+    reason: ACCOUNT_ALREADY_IN_SEQUENCE
+
+  - id: window.business_hours
+    tier: standard
+    when: not now.weekday or now.hour < 9 or now.hour >= 18
+    outcome: defer
+    until: next_window(weekdays, "09:00", "18:00", jitter: 45m)
+    reason: OUTSIDE_SEND_WINDOW
+
+  - id: volume.daily_ramp
+    tier: critical
+    # week 1: 10/day, week 2: 20/day, then 30, ceiling 40
+    when: sender.sent_today >= ramp(sender.first_send_at, [10, 20, 30, 40])
+    outcome: defer
+    until: next_window(weekdays, "09:00", "18:00", jitter: 45m)
+    reason: DAILY_CAP_REACHED
+
+  - id: killswitch.bounce_rate
+    tier: critical
+    when: sender.bounce_rate(7d) > 0.03
+    outcome: deny
+    reason: BOUNCE_RATE_KILL_SWITCH
+
+  - id: killswitch.spam_signal
+    tier: critical
+    when: sender.spam_signals(30d) > 0
+    outcome: deny
+    reason: SPAM_SIGNAL_KILL_SWITCH
+
+  - id: killswitch.provider_throttle
+    tier: critical
+    when: sender.throttled_within(1h)
+    outcome: defer
+    until: now + 6h
+    reason: PROVIDER_THROTTLED
+
+  - id: capacity.meetings
+    tier: standard
+    when: calendar.meetings_next_7d >= config.weekly_meeting_capacity
+    outcome: defer
+    until: calendar.next_free_capacity
+    reason: MEETING_CAPACITY_FULL
+
+  - id: budget.pipeline_cap
+    tier: critical
+    when: budget.pipeline_remaining <= 0
+    outcome: defer
+    until: budget.next_period
+    reason: BUDGET_CAP_REACHED
+
+  # The only path to "allow": a graduated template, approved by a founder.
+  - id: graduation.auto_send
+    tier: standard
+    when: >
+      template.graduated
+      and template.approved_sends >= 50
+      and template.edit_rate < 0.10
+      and template.complaints == 0
+    outcome: allow
+    reason: GRADUATED_TEMPLATE
