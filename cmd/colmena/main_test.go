@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func TestRunExitCodes(t *testing.T) {
 	cases := []struct {
@@ -13,7 +16,7 @@ func TestRunExitCodes(t *testing.T) {
 		{[]string{"nope"}, 2},
 	}
 	for _, c := range cases {
-		if got := run(c.args); got != c.want {
+		if got := run(context.Background(), c.args); got != c.want {
 			t.Errorf("run(%v) = %d, want %d", c.args, got, c.want)
 		}
 	}

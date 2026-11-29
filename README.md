@@ -2,7 +2,7 @@
 
 **A deterministic orchestration framework for AI agents that do go-to-market work.** Code and rules decide what happens, to whom, and when. Language models only fill bounded slots: score with a rubric, extract a fact, classify a reply, draft a message. Humans approve everything that leaves the building.
 
-> **Status: design phase.** The architecture and the first deployment plan are written; the Go implementation is starting. Nothing here is usable yet. Follow along in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: phase 1 (discover and size).** Working today: SQL Server store with migrations, leased job queue, account state machine, hash-chained audit log, and discovery connectors for INEGI's business directory (DENUE) and SEP's school catalog (SIGED), merged into one account per campus. Outreach is not built yet. Follow along in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Why
 
@@ -44,8 +44,14 @@ Requires Go 1.26 or newer.
 
 ```sh
 go build ./cmd/colmena
-./colmena version
+./colmena migrate               # create the database and apply migrations
+./colmena discover schools      # enqueue discovery jobs (DENUE + SIGED)
+./colmena work                  # run the queue, then merge records of the same campus
+./colmena report sizing         # accounts by size band and contact coverage
+./colmena audit verify          # check the audit hash chain
 ```
+
+Settings come from the environment or `private/.env`: `COLMENA_DB_SERVER` (default `localhost`, Windows authentication), `COLMENA_DB_NAME` (default `Colmena`) and `DENUE_TOKEN` (free from INEGI).
 
 ## License
 
