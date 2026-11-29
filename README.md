@@ -2,7 +2,7 @@
 
 **A deterministic orchestration framework for AI agents that do go-to-market work.** Code and rules decide what happens, to whom, and when. Language models only fill bounded slots: score with a rubric, extract a fact, classify a reply, draft a message. Humans approve everything that leaves the building.
 
-> **Status: phase 1 (discover and size).** Working today: SQL Server store with migrations, leased job queue, account state machine, hash-chained audit log, and discovery connectors for INEGI's business directory (DENUE) and SEP's school catalog (SIGED), merged into one account per campus. Outreach is not built yet. Follow along in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: phase 2 (qualify) working.** Built so far: SQL Server store, leased job queue with parallel workers, account state machine, hash-chained audit log, budget governor; discovery from INEGI's business directory (DENUE) and SEP's school catalog (SIGED); enrichment from Google Places and a polite website crawler; a Claude extraction step whose output is checked word for word against the crawled text; a deterministic, versioned scoring rubric; and meeting briefs passed through a claims lint. Outreach (policy engine, approvals, sending) is not built yet. Follow along in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Why
 

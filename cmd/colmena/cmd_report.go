@@ -10,8 +10,8 @@ import (
 )
 
 func cmdReport(ctx context.Context, args []string) error {
-	if len(args) != 1 || args[0] != "sizing" {
-		return errors.New("usage: colmena report sizing")
+	if len(args) != 1 || (args[0] != "sizing" && args[0] != "prospects") {
+		return errors.New("usage: colmena report sizing|prospects")
 	}
 	cfg, err := loadConfig()
 	if err != nil {
@@ -22,6 +22,14 @@ func cmdReport(ctx context.Context, args []string) error {
 		return err
 	}
 	defer db.Close()
+	if args[0] == "prospects" {
+		const path = "private/prospects.md"
+		n, err := prospectsReport(ctx, db, path)
+		if err == nil {
+			fmt.Printf("wrote %d prospects to %s\n", n, path)
+		}
+		return err
+	}
 
 	rows, err := db.QueryContext(ctx, `
 SELECT segment,

@@ -23,6 +23,9 @@ type Config struct {
 	AWSRegion       string // Bedrock region
 	Model           string // Bedrock model or inference profile id ("" = default)
 	ModelMonthlyCap int    // maximum model calls per calendar month
+
+	ProductContext string // path to the product description used by briefs (kept private)
+	ClaimsLint     string // path to phrases briefs must not present as available
 }
 
 // Load reads the dotenv file at path (if present) and the process environment.
@@ -49,6 +52,8 @@ func Load(path string) (Config, error) {
 		AWSRegion:        get("AWS_REGION", "us-east-1"),
 		Model:            get("COLMENA_MODEL", ""),
 		ModelMonthlyCap:  atoi(get("COLMENA_MODEL_MONTHLY_CAP", "2000"), 2000),
+		ProductContext:   get("COLMENA_PRODUCT_CONTEXT", "private/product_identity.md"),
+		ClaimsLint:       get("COLMENA_CLAIMS_LINT", "private/claims_lint.txt"),
 	}, nil
 }
 

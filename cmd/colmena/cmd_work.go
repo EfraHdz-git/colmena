@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EfraHdz-git/colmena/internal/brief"
 	"github.com/EfraHdz-git/colmena/internal/budget"
 	"github.com/EfraHdz-git/colmena/internal/connectors/denue"
 	"github.com/EfraHdz-git/colmena/internal/connectors/places"
@@ -24,16 +25,17 @@ import (
 
 // deps are the clients a worker needs.
 type deps struct {
-	db  *sql.DB
-	dc  *denue.Client
-	sc  *siged.Client
-	pc  *places.Client
-	gov budget.Governor
-	web enrich.WebsiteDeps
+	db    *sql.DB
+	dc    *denue.Client
+	sc    *siged.Client
+	pc    *places.Client
+	gov   budget.Governor
+	web   enrich.WebsiteDeps
+	brief brief.Deps
 }
 
 // workKinds are the job kinds this worker handles.
-var workKinds = []string{discover.Kind, discover.KindSIGED, enrich.KindPlaces, enrich.KindWebsite}
+var workKinds = []string{discover.Kind, discover.KindSIGED, enrich.KindPlaces, enrich.KindWebsite, brief.Kind}
 
 // tally counts job outcomes across workers.
 type tally struct {
@@ -81,6 +83,16 @@ func runJob(ctx context.Context, d deps, j jobs.Job, t *tally) (string, string, 
 			t.add("website " + out)
 		}
 		return "website " + p.AccountID, "", err
+	case brief.Kind:
+		var p brief.Payload
+		if err := j.Decode(&p); err != nil {
+			return "", "", err
+		}
+		out, err := brief.Handle(ctx, d.brief, p)
+		if err == nil {
+			t.add("brief " + out)
+		}
+		return "brief " + p.AccountID, "", err
 	}
 	return "", "", fmt.Errorf("no handler for job kind %q", j.Kind)
 }
@@ -111,9 +123,13 @@ func cmdWork(ctx context.Context, args []string) error {
 			enrich.ModelProvider: cfg.ModelMonthlyCap,
 		},
 		Prices: map[string]float64{places.SKU: 0.035}}
+	model := llm.New(ctx, cfg.AWSRegion, cfg.Model)
+	product, _ := os.ReadFile(cfg.ProductContext) // optional until brief jobs run
+	lint, _ := brief.LoadLint(cfg.ClaimsLint)     // brief jobs refuse to run without it
 	d := deps{
 		db: db, dc: denue.New(cfg.DenueToken), sc: siged.New(), pc: places.New(cfg.GooglePlacesKey), gov: gov,
-		web: enrich.WebsiteDeps{DB: db, Crawler: web.New(), Model: llm.New(ctx, cfg.AWSRegion, cfg.Model), Gov: gov},
+		web:   enrich.WebsiteDeps{DB: db, Crawler: web.New(), Model: model, Gov: gov},
+		brief: brief.Deps{DB: db, Model: model, Gov: gov, Product: string(product), Lint: lint},
 	}
 	host, _ := os.Hostname()
 	t := &tally{n: map[string]int{}}

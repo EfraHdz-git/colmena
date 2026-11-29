@@ -21,7 +21,10 @@ Usage:
   colmena enrich places         enqueue Google Places lookups for target schools
   colmena enrich website        enqueue website crawl + extraction for target schools
   colmena work [--workers N]    run queued jobs until the queue is empty
+  colmena score                 apply the qualification rubric to enriched schools
+  colmena brief                 enqueue meeting briefs for qualified schools
   colmena report sizing         accounts by segment, size band and contact coverage
+  colmena report prospects      write private/prospects.md for founder review
   colmena audit verify          check the audit log hash chain
   colmena version               print the version
 
@@ -55,6 +58,10 @@ func run(ctx context.Context, args []string) int {
 		err = cmdMigrate(ctx)
 	case "discover":
 		err = cmdDiscover(ctx, args[1:])
+	case "score":
+		err = cmdScore(ctx)
+	case "brief":
+		err = cmdBrief(ctx)
 	case "enrich":
 		err = cmdEnrich(ctx, args[1:])
 	case "work":
